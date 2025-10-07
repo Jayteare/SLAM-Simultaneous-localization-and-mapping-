@@ -1,45 +1,58 @@
-# SLAM CONCEPT STRUCTURE
+# SLAM Visualization Prototype
 
-## REQUIRED DOWNLOADS
-The required download for openGL structure is Glew and FreeGlut to compliment the openGL system with assistance. These openGL extensions can be downloaded within visual studio’s manage packet segment or can be downloaded via Internet. Additional downloading libraries or extentions required are Boost/C++ and OpenMP. Simplified required downloads annotation is listed below:
- + **Glew**
- + **FreeGlut**
- + **Boost C++**
- + **OpenMP**
+## Overview
+This repository contains an OpenGL-based prototype for visualizing SLAM (Simultaneous Localization and Mapping) data. The code is centered around a single C++ entry point that sets up a GLUT window, renders debug geometry, and polls external Python helpers for LiDAR and GPS samples.
 
-## REQUIRED HEADINGS
-The required headings are on par with the required installation segments.
-The required headings have to be in order for it to work properly with openGL. The heading order is demonstrated below with the required downloaded assistance.
- + **#include "GL\glew.h"**
- + **#include "GL\freeglut.h"**
+## Repository layout
+| Path | Purpose |
+| --- | --- |
+| `initial.cpp` | Main application source that wires OpenGL/GLUT rendering with Boost.Python data ingestion. |
+| `README.md` | Project documentation (this file). |
+| `_config.yml` | Configuration used when publishing the documentation site via Jekyll. |
+| `LICENSE` | Project licensing information. |
 
-## OPENGL DRAWING CONCEPT(S)
-OpenGL uses polygon and vertex rendering to apply triangle shapes to compute complex objects as a drawn or rendered model(s). These concepts require additional knowledge of calculus and physics to demonstrate a 3D plain that involves <x,y,z> with optimal addition to t as time if needed.
+## Build prerequisites
+Install the following native dependencies before compiling:
+- **GLEW** – modern OpenGL extension loading.
+- **FreeGLUT** – GLUT-compatible windowing/event loop implementation.
+- **Boost (C++ libraries)** – primarily for Boost.Python embedding.
+- **OpenMP** – optional parallelism used by the prototype.
+- **Python 2.7 headers & libs** – required by the current Boost.Python integration.
 
-## DYNAMIC RENDERING
-Dynamic rendering will be a concept of visually placing static objects into the vertex grid to align with the incoming lidar data. The rendering of the dynamic structure or rather shape is coherent at its early stages as initial scale and accuracy is more abstract to follow. The dynamic rendering will be presented with variety of functions that will make up with original data rendering possible.
+> **Tip:** On Linux you can install these packages via your system package manager. On Windows, Visual Studio's vcpkg or NuGet feeds provide prebuilt binaries.
 
-**Complimentary function:**
-void static_object(int object_index);
+### Include order
+The legacy fixed-function pipeline used in this prototype requires including the headers in the following order to ensure correct symbol resolution:
+```cpp
+#include "GL/glew.h"
+#include "GL/freeglut.h"
+```
 
-As the dynamic rendering inherits more complexity, the overall rendering performance would need to be simplified. The hardware power and performance can also affect the outcome of the rending and the mapping of the plane.
+## Building the application
+The original development environment used the following compile/link command:
+```bash
+export CPLUS_INCLUDE_PATH="$CPLUS_INCLUDE_PATH:/usr/include/python2.7/"
+g++ initial.cpp -o slam_viewer \
+    -lGL -lglut -lglfw -lGLEW -lGLU \
+    -std=c++11 \
+    -lboost_python -lpython2.7 -lboost_system -lboost_thread -lpthread
+```
+Adjust library names as needed for your platform (for example, `-lpython27` on Windows or `-lpython3.10` if you modernize the Python dependency).
 
-## STATIC OBJECTS
-Static objects are pre-rendered mesh objects that will speed up abstract display of the data that will be presented by the lidar. At initial construction, the simpler the object is the better accuracy of scale distance can be measured. These can be very helpful as a solid measurement point with vertex points to read accurate data off. 
-Another concept addition to static object mesh rendering is the pixilation and the hardware concurrency towards the performance and viability of the overall structure. As an early stage prototype, less scaled pixel meshed objects are more desirable to view as an initial stage correlation to build upon the structure itself.
- 
-OpenGL functions with vertex points and eventually a triangle is a basis of all the static objects. A predetermined object relations can be researched further and development into production, but as a suggestion simple shapes will lead to better performance and accuracy.
+## Code tour (`initial.cpp`)
+- **Global state & configuration:** The file maintains globals for rover pose, camera parameters, rendering flags, and history buffers that cache incoming sensor samples.
+- **Window management:** Utility callbacks such as `changeSize` and `setProjection` configure the main viewport and an auxiliary top-down subwindow.
+- **Scene helpers:** Drawing helpers (`drawRadCircle`, `drawCubeObject`, `drawPoint`, etc.) render the ground grid, reference shapes, and sensor overlays.
+- **Sensor ingestion loop:** `renderSceneAll` periodically executes embedded Python snippets (via Boost.Python) to fetch LiDAR/GPS updates, serialize the data, and convert it into renderable buffers.
+- **Camera & rover motion:** Keyboard callbacks map arrow keys to rover movement, while helper functions (`computePos`, `computeDir`) update the viewing frustum.
+- **Program entry point:** `main` initializes GLUT, creates both windows, boots the embedded Python interpreter, and starts the GLUT main loop.
 
-## SCALE ACCURACY AND RENDERING
-Scale accuracy and rendering would need to be discussed and measured throughout the testing of the data. Additional suggestion of the scaling would be a top-down 2-D manifested environment that can be created in a suggested paradigm.
- 
-Rendering in OpenGL can be active and translated through active files or pipelining of data from one source to another. Further research is required for drawing and rending active post-data rendering. Current additional rendering can be static and rough with initial prototype paradigm.
+## Suggested next steps for contributors
+1. **Modernize the rendering stack:** Migrate away from fixed-function OpenGL to vertex/fragment shaders and vertex buffer objects for performance and portability.
+2. **Refine the sensor pipeline:** Replace the text-file intermediates with structured IPC (e.g., ZeroMQ, shared memory, or sockets with binary messages) and add error handling around the Boost.Python calls.
+3. **Introduce unit & integration tests:** Factor computation-heavy logic out of GLUT callbacks so that it can be tested without a graphics context.
+4. **Document the data formats:** Specify the layout of incoming LiDAR and GPS data to help contributors plug in real hardware or replay logs.
+5. **Evaluate SLAM algorithms:** Integrate a lightweight SLAM library or implement a baseline algorithm to convert the visualization prototype into an end-to-end mapping demo.
 
-### Notes:
-Jetson TX2- Model
-CUDA Development for TX2
-
-### Compile Notes:
-* export CPLUS_INCLUDE_PATH="$CPLUS_INCLUDE_PATH:/usr/include/python2.7/"
-* g++ initial.cpp -o testgl -lGL -lglut -lglfw -lGLEW -lGLU -std=c++11 -lboost_python -lpython2.7 -lboost_system -lboost_thread -lpthread
-
+## Hardware notes
+The prototype was originally evaluated on NVIDIA Jetson TX2 hardware with CUDA tooling installed. While not required to run the visualization, keeping embedded GPU constraints in mind will help when optimizing the rendering and sensor-processing pipeline.
